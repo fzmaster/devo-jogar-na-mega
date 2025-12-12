@@ -4,361 +4,399 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Roleta do Bolão</title>
-    <!-- Tailwind CSS CDN -->
+    <!-- Tailwind CSS (assumed available) -->
     <script src="https://cdn.tailwindcss.com"></script>
-    <!-- Tone.js CDN para Música -->
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/tone/14.8.49/Tone.js"></script>
-    <!-- Lucide Icons para o ponteiro -->
-    <script src="https://unpkg.com/lucide@latest"></script>
+    <!-- Adicionando biblioteca de Confete -->
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
     <style>
-        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;700;900&display=swap');
+        @import url('https://fonts.googleapis.com/css2?family=Roboto+Slab:wght@700&display=swap');
+
         body {
-            font-family: 'Inter', sans-serif;
-            background-color: #1a1a1a; /* Fundo escuro de cassino */
-            color: #f0f0f0;
-            display: flex;
-            justify-content: center;
-            align-items: center;
-            min-height: 100vh;
-            padding: 20px;
+            background-color: #01451f; /* Verde Cassino */
+            background-image: radial-gradient(#026b30 15%, transparent 16%),
+            radial-gradient(#026b30 15%, transparent 16%);
+            background-size: 60px 60px;
+            background-position: 0 0, 30px 30px;
+            font-family: 'Roboto Slab', serif;
+            overflow-x: hidden;
         }
 
-        .roleta-container {
-            position: relative;
-            /* SOLUÇÃO DEFINITIVA 1: Aumentado para 550px (Tamanho Máximo) */
-            width: 550px;
-            height: 550px;
-            margin: 40px auto;
-        }
-
-        .roleta {
-            width: 100%;
-            height: 100%;
+        .casino-border {
+            border: 8px solid #d4af37; /* Dourado */
+            box-shadow: 0 0 20px rgba(0,0,0,0.8), inset 0 0 20px rgba(0,0,0,0.5);
             border-radius: 50%;
             position: relative;
-            box-shadow: 0 0 50px rgba(255, 215, 0, 0.5), 0 0 10px rgba(0, 0, 0, 0.8) inset;
-            border: 10px solid gold;
-            transition: transform 5s cubic-bezier(0.2, 0.8, 0.5, 1); /* Transição para o giro */
-            overflow: hidden;
-            background: radial-gradient(circle, #5e0000 0%, #3d0000 100%); /* Centro Vermelho Escuro */
+            background: #2c3e50;
         }
 
-        .ponteiro {
+        .pointer {
             position: absolute;
             top: -20px;
             left: 50%;
             transform: translateX(-50%);
-            z-index: 100;
-            color: #d84315; /* Vermelho/Laranja para o ponteiro */
-            filter: drop-shadow(0 0 5px rgba(0, 0, 0, 0.9));
+            width: 0; 
+            height: 0; 
+            border-left: 25px solid transparent;
+            border-right: 25px solid transparent;
+            border-top: 50px solid #e74c3c; /* Vermelho Seta */
+            z-index: 10;
+            filter: drop-shadow(0 4px 2px rgba(0,0,0,0.5));
         }
 
-        .fatia {
+        .center-circle {
             position: absolute;
-            width: 50%;
-            height: 50%;
-            top: 0;
+            top: 50%;
             left: 50%;
-            transform-origin: 0% 100%;
-            overflow: hidden;
-        }
-
-        .fatia-conteudo {
-            position: absolute;
-            top: 0;
-            right: 0;
-            width: 200%;
-            height: 200%;
-            box-sizing: border-box;
-            
-            /* SOLUÇÃO DEFINITIVA 2: Força a rotação e o posicionamento para o canto superior direito (ponta da fatia) */
-            /* Rotaciona o texto para acompanhar a fatia (30 graus) e, em seguida, move-o 180px para longe do centro. */
-            transform: rotate(30deg) translateY(180px); 
-            
-            /* Ajustes visuais */
-            font-size: 1.1rem; /* Um pouco maior para aproveitar o espaço */
-            font-weight: 900; 
-            text-align: center;
-            text-shadow: 1px 1px 4px #000; /* Sombra mais forte */
-            
-            /* Layout flexível para centralizar o texto horizontalmente após o translate */
-            display: flex;
-            justify-content: center;
-            align-items: flex-start;
-            
-            white-space: normal; 
-            line-height: 1.1; 
-
-            /* Media query para garantir que caiba em telas menores, ajustando o translateY */
-            @media (max-width: 600px) {
-                /* A roleta é menor em telas menores, então o translate precisa ser menor */
-                transform: rotate(30deg) translateY(120px);
-                font-size: 0.9rem;
-            }
-        }
-
-        /* Cores das Fatias (60 graus cada) */
-        .fatia:nth-child(6n+1) { background-color: #ffc107; color: #1a1a1a; } /* Amarelo/Ouro - VOU JOGAR NO BOLÃO */
-        .fatia:nth-child(6n+2) { background-color: #d32f2f; color: #fff; } /* Vermelho */
-        .fatia:nth-child(6n+3) { background-color: #4caf50; color: #1a1a1a; } /* Verde */
-        .fatia:nth-child(6n+4) { background-color: #1976d2; color: #fff; } /* Azul */
-        .fatia:nth-child(6n+5) { background-color: #7b1fa2; color: #fff; } /* Roxo */
-        .fatia:nth-child(6n+6) { background-color: #ff9800; color: #1a1a1a; } /* Laranja */
-
-        /* Confetti Effect (Base CSS) */
-        .confetti-container {
-            position: absolute;
-            top: 0;
-            left: 0;
-            width: 100%;
-            height: 100%;
-            pointer-events: none;
-            overflow: hidden;
-        }
-
-        .confetti {
-            position: absolute;
-            width: 10px;
-            height: 10px;
-            background-color: gold;
-            opacity: 0;
+            transform: translate(-50%, -50%);
+            width: 60px;
+            height: 60px;
+            background: radial-gradient(circle, #f1c40f 0%, #d4af37 100%);
             border-radius: 50%;
-            animation: confetti-fall 3s ease-out forwards;
+            box-shadow: 0 0 10px rgba(0,0,0,0.5);
+            z-index: 5;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border: 4px solid #fff;
         }
 
-        .confetti.star {
-            clip-path: polygon(50% 0%, 61% 35%, 98% 35%, 68% 57%, 79% 91%, 50% 70%, 21% 91%, 32% 57%, 2% 35%, 39% 35%);
-            width: 15px;
-            height: 15px;
-            background-color: #ff1493; /* Rosa */
+        .btn-spin {
+            background: linear-gradient(to bottom, #f1c40f, #b7950b);
+            border: 2px solid #fff;
+            box-shadow: 0 5px 0 #7f6a00, 0 10px 10px rgba(0,0,0,0.3);
+            transition: all 0.1s;
+        }
+        
+        .btn-spin:active {
+            transform: translateY(4px);
+            box-shadow: 0 1px 0 #7f6a00, 0 2px 2px rgba(0,0,0,0.3);
         }
 
-        @keyframes confetti-fall {
-            0% { opacity: 1; transform: translate(var(--x-start), var(--y-start)) rotate(0deg); }
-            100% { opacity: 0; transform: translate(var(--x-end), var(--y-end)) rotate(720deg); }
+        .btn-spin:disabled {
+            background: #95a5a6;
+            box-shadow: none;
+            cursor: not-allowed;
+            transform: translateY(4px);
+        }
+
+        /* Modal styling */
+        .modal {
+            display: none;
+            background-color: rgba(0, 0, 0, 0.85);
+        }
+        .modal.active {
+            display: flex;
         }
     </style>
 </head>
-<body class="bg-gray-900">
+<body class="min-h-screen flex flex-col items-center justify-center text-white">
 
-    <div class="max-w-xl w-full p-6 bg-gray-800 rounded-xl shadow-2xl border-4 border-yellow-500">
-        <h1 class="text-3xl font-bold text-center text-yellow-400 mb-6 flex justify-center items-center">
-            <span class="mr-2">🎲</span> Roleta de Apostas do Bolão
+    <div class="mb-6 text-center animate-pulse">
+        <h1 class="text-4xl md:text-5xl font-bold text-yellow-400 drop-shadow-lg uppercase tracking-wider">
+            Bolão da Sorte
         </h1>
-
-        <div class="roleta-container">
-            <div class="ponteiro">
-                <!-- Ícone de ponteiro (seta) -->
-                <svg width="30" height="30" viewBox="0 0 24 24" fill="red" stroke="red" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-chevrons-up-square"><rect width="18" height="18" x="3" y="3" rx="2"/><path d="m8 11 4-4 4 4"/><path d="m8 15 4-4 4 4"/></svg>
-            </div>
-            <div class="roleta" id="roleta">
-                <!-- Fatias geradas pelo JS -->
-            </div>
-        </div>
-
-        <button id="girar-btn"
-            class="w-full py-4 bg-red-700 hover:bg-red-800 text-white text-xl font-bold rounded-lg shadow-lg transition duration-200 transform hover:scale-[1.02] active:scale-[0.98] border-b-4 border-red-900 disabled:opacity-50"
-            aria-label="Girar a Roleta">
-            GIRAR ROLETA!
-        </button>
-
-        <p id="resultado" class="text-center mt-4 text-xl font-semibold text-yellow-300 min-h-[30px]">
-            Clique em GIRAR!
-        </p>
+        <p class="text-gray-300 mt-2 text-sm">Gire a roleta e defina seu destino!</p>
     </div>
 
-    <!-- Container para os fogos de artifício -->
-    <div id="confetti-area" class="confetti-container"></div>
+    <!-- Áudio da Vitória - Tema de Natal (Jingle Bells) -->
+    <audio id="winAudio" src="https://actions.google.com/sounds/v1/holidays/jingle_bells.ogg" preload="auto"></audio>
+
+    <div class="relative">
+        <!-- Indicador/Seta -->
+        <div class="pointer"></div>
+
+        <!-- Container da Roda -->
+        <div class="casino-border w-[320px] h-[320px] md:w-[500px] md:h-[500px]">
+            <canvas id="wheelCanvas" width="500" height="500" class="w-full h-full rounded-full"></canvas>
+            
+            <!-- Centro Decorativo -->
+            <div class="center-circle">
+                <span class="text-2xl">★</span>
+            </div>
+        </div>
+    </div>
+
+    <!-- Botão de Ação -->
+    <button id="spinBtn" class="btn-spin mt-10 px-10 py-4 rounded-full text-black font-bold text-xl md:text-2xl uppercase tracking-widest cursor-pointer">
+        GIRAR AGORA
+    </button>
+
+    <!-- Modal de Resultado -->
+    <div id="resultModal" class="modal fixed inset-0 z-50 items-center justify-center px-4">
+        <div class="bg-white text-black p-8 rounded-2xl max-w-md w-full text-center border-4 border-yellow-500 shadow-2xl transform transition-all scale-100">
+            <h2 class="text-3xl font-bold text-green-700 mb-4">Resultado:</h2>
+            <p id="resultText" class="text-2xl font-bold mb-6 text-gray-800 leading-tight">...</p>
+            <div class="flex justify-center">
+                <button onclick="closeModal()" class="bg-green-600 hover:bg-green-700 text-white font-bold py-3 px-8 rounded-lg shadow-lg transition duration-200">
+                    Jogar de Novo
+                </button>
+            </div>
+        </div>
+    </div>
 
     <script>
-        // Variáveis globais
-        const roletaEl = document.getElementById('roleta');
-        const girarBtn = document.getElementById('girar-btn');
-        const resultadoEl = document.getElementById('resultado');
-        const confettiArea = document.getElementById('confetti-area');
+        // Configuração da Roleta
+        const canvas = document.getElementById('wheelCanvas');
+        const ctx = canvas.getContext('2d');
+        const spinBtn = document.getElementById('spinBtn');
+        const resultModal = document.getElementById('resultModal');
+        const resultText = document.getElementById('resultText');
 
-        // Configuração das Fatias
-        // NOVO CONTEÚDO DAS FATIAS
-        const fatias = [
-            { label: "Vou jogar no Bolão", color: "gold", isWinner: true },
-            { label: "Minha mãe não deixa", color: "red" },
-            { label: "Tô duro", color: "green" },
-            { label: "Não quero ficar 🌽nário", color: "blue" }, // Mantendo o emoji
-            { label: "Só tonto que joga isso", color: "purple" },
-            { label: "Como sai do grupo?", color: "orange" }
+        // As fatias da roleta
+        // O Índice 0 é o alvo ("Vou jogar no Bolão")
+        const segments = [
+            "Vou jogar no Bolão",
+            "Minha mãe não deixa",
+            "Tô duro",
+            "Não acredito em teorias holísticas",
+            "Só tonto que joga",
+            "Como sai do grupo?"
         ];
 
-        const numFatias = fatias.length;
-        const anguloPorFatia = 360 / numFatias; // 60 graus
+        // Cores alternadas estilo cassino
+        const colors = [
+            '#27ae60', // Verde especial para o vencedor
+            '#c0392b', // Vermelho
+            '#2c3e50', // Azul escuro/Preto
+            '#d35400', // Laranja escuro
+            '#8e44ad', // Roxo
+            '#7f8c8d'  // Cinza
+        ];
 
-        // --- Lógica de Música Festiva (Tema de Natal Simplificado) ---
-        let synth;
-        let isPlaying = false;
-
-        function setupMusic() {
-            // Inicializa o sintetizador uma única vez
-            if (!synth) {
-                synth = new Tone.PolySynth(Tone.Synth, {
-                    oscillator: { type: "square" },
-                    envelope: { attack: 0.005, decay: 0.1, sustain: 0.2, release: 1 }
-                }).toDestination();
-                Tone.getTransport().bpm.value = 120;
-            }
-        }
+        let startAngle = 0;
+        let arc = Math.PI / (segments.length / 2);
+        let spinTimeout = null;
         
-        // Simples melodia de celebração (Ex: Jingle Bells simplificado)
-        function playCelebrationTune() {
-            if (isPlaying) return;
-            isPlaying = true;
-            setupMusic();
-            
-            // Sequência: Dó-Dó-Dó, Dó-Dó-Dó, Dó-Mi-Sol-Dó (Oitava Acima)
-            const notes = [
-                { note: "C4", duration: "8n" }, { note: "C4", duration: "8n" }, { note: "C4", duration: "4n" },
-                { note: "C4", duration: "8n" }, { note: "C4", duration: "8n" }, { note: "C4", duration: "4n" },
-                { note: "C4", duration: "8n" }, { note: "F4", duration: "8n" }, { note: "G4", duration: "8n" }, { note: "C5", duration: "2n" },
-                // Finalização
-                { note: "G4", duration: "4n" }, { note: "F4", duration: "4n" }, { note: "E4", duration: "4n" }, { note: "C4", duration: "2n" }
-            ];
+        // Variáveis de controle da animação
+        let spinAngleStart = 0;
+        let spinTime = 0;
+        let spinTimeTotal = 0;
+        let currentRotation = 0; // Rotação atual em radianos
 
-            let time = Tone.getTransport().seconds;
-
-            notes.forEach(noteData => {
-                synth.triggerAttackRelease(noteData.note, noteData.duration, time);
-                time += Tone.Time(noteData.duration).toSeconds();
-            });
-
-            // Parar a melodia após a duração total
-            Tone.getTransport().scheduleOnce(() => {
-                isPlaying = false;
-            }, time);
-            
-            Tone.getTransport().start();
+        // Função para ajustar o tamanho da fonte baseado no comprimento do texto
+        function getFontSize(text) {
+            const maxLength = 20; // Caracteres base
+            if (text.length > 25) return '14px';
+            if (text.length > 15) return '18px';
+            return '22px';
         }
 
-        // --- Lógica de Confetti e Fogos de Artifício ---
-        function triggerConfetti(count = 50) {
-            const colors = ['#FFD700', '#FF1493', '#1E90FF', '#32CD32', '#FF4500']; // Ouro, Rosa, Azul, Verde, Laranja
+        function drawRouletteWheel() {
+            ctx.clearRect(0, 0, 500, 500);
             
-            for (let i = 0; i < count; i++) {
-                const isStar = Math.random() < 0.3; // 30% chance de ser estrela
-                const confetti = document.createElement('div');
-                confetti.classList.add('confetti');
-                if (isStar) confetti.classList.add('star');
-                
-                // Posição inicial (topo central)
-                const xStart = (Math.random() * 40 - 20) + 'vw'; // Horizontalmente em torno do centro
-                const yStart = '-10vh';
-                
-                // Posição final (caindo)
-                const xEnd = (Math.random() * 100 - 50) + 'vw';
-                const yEnd = (Math.random() * 50 + 100) + 'vh';
-                
-                confetti.style.backgroundColor = colors[Math.floor(Math.random() * colors.length)];
-                confetti.style.setProperty('--x-start', xStart);
-                confetti.style.setProperty('--y-start', yStart);
-                confetti.style.setProperty('--x-end', xEnd);
-                confetti.style.setProperty('--y-end', yEnd);
-                
-                confettiArea.appendChild(confetti);
+            const outsideRadius = 240;
+            const textRadius = 160;
+            const insideRadius = 40;
 
-                // Remover o confetti após a animação
-                setTimeout(() => {
-                    confetti.remove();
-                }, 3100);
+            ctx.strokeStyle = "#d4af37"; // Dourado
+            ctx.lineWidth = 2;
+
+            for(let i = 0; i < segments.length; i++) {
+                const angle = startAngle + i * arc;
+                
+                // Desenhar a fatia
+                ctx.fillStyle = colors[i];
+                ctx.beginPath();
+                ctx.arc(250, 250, outsideRadius, angle, angle + arc, false);
+                ctx.arc(250, 250, insideRadius, angle + arc, angle, true);
+                ctx.stroke();
+                ctx.fill();
+
+                // Desenhar o texto
+                ctx.save();
+                ctx.fillStyle = "white";
+                
+                // Configuração da fonte dinâmica
+                ctx.font = 'bold ' + getFontSize(segments[i]) + ' "Roboto Slab"';
+                
+                ctx.translate(250 + Math.cos(angle + arc / 2) * textRadius, 
+                            250 + Math.sin(angle + arc / 2) * textRadius);
+                
+                // Rotacionar o texto para alinhar com a fatia
+                ctx.rotate(angle + arc / 2 + Math.PI); // + Math.PI vira o texto para dentro
+                
+                // Quebra de linha manual simples para textos muito longos
+                const text = segments[i];
+                if (text.length > 20) {
+                   const words = text.split(' ');
+                   const half = Math.ceil(words.length / 2);
+                   const line1 = words.slice(0, half).join(' ');
+                   const line2 = words.slice(half).join(' ');
+                   ctx.fillText(line1, -ctx.measureText(line1).width / 2, -10);
+                   ctx.fillText(line2, -ctx.measureText(line2).width / 2, 10);
+                } else {
+                   ctx.fillText(text, -ctx.measureText(text).width / 2, 5);
+                }
+                
+                ctx.restore();
             }
         }
 
+        function spin() {
+            spinBtn.disabled = true;
+            spinBtn.innerText = "GIRANDO...";
+            
+            // LÓGICA VICIADA (RIGGED LOGIC)
+            // Queremos que pare no índice 0: "Vou jogar no Bolão"
+            // O ponteiro está em -90 graus (topo, ou 270 graus).
+            // Precisamos calcular a rotação exata para que o centro da fatia 0 pare no topo.
+            
+            const targetIndex = 0; // Índice do "Vou jogar no Bolão"
+            
+            // Quantidade de voltas completas aleatórias (entre 5 e 10) para dar emoção
+            const fullSpins = Math.floor(Math.random() * 5) + 5; 
+            
+            // Cálculo do ângulo onde a fatia 0 começa
+            // A roda desenha a partir de 0 radianos (3 horas).
+            // A fatia 0 está entre 0 e 'arc' radianos.
+            // O centro da fatia 0 é 'arc / 2'.
+            
+            // Para alinhar 'arc / 2' (posição atual) com -PI/2 (posição do ponteiro no topo):
+            // Delta = Posição Destino - Posição Atual
+            // Delta = (-Math.PI / 2) - (arc / 2)
+            
+            // Mas como estamos somando rotação, precisamos inverter a lógica para encontrar quanto GIRAR.
+            // Rotação Final = (Voltas * 2PI) + (270 graus em radianos - angulo do centro da fatia 0)
+            
+            // Vamos simplificar usando graus para o cálculo do "stopAngle"
+            // Ponteiro está em 270 graus (topo).
+            // Fatia 0 está centrada em 30 graus (se arc for 60 graus).
+            // Rotação necessária = 270 - 30 = 240 graus.
+            
+            const degreesPerSegment = 360 / segments.length; // 60 graus
+            const targetCenterAngle = (targetIndex * degreesPerSegment) + (degreesPerSegment / 2);
+            
+            // O ângulo final absoluto que queremos no CSS/Canvas
+            // Adicionamos aleatoriedade DENTRO da fatia para não parecer robótico demais,
+            // mas garantindo que fique dentro das bordas da fatia 0.
+            const safePadding = 5; // Graus de margem para não cair na linha
+            const randomOffset = (Math.random() * (degreesPerSegment - safePadding * 2)) - (degreesPerSegment/2 - safePadding);
+            
+            // 270 é a posição do ponteiro em graus (topo do círculo no sistema padrão 0=direita)
+            // Precisamos rotacionar a roda de forma que o Target chegue em 270.
+            let stopAngle = 270 - targetCenterAngle + randomOffset;
+            
+            // Adicionar voltas completas (360 * n)
+            let totalDegrees = (fullSpins * 360) + stopAngle;
+            
+            // Conversão para radianos
+            let totalRotation = totalDegrees * (Math.PI / 180);
+            
+            // Ajustar para o sistema de coordenadas atual do startAngle
+            // O startAngle atual pode já ser um valor alto (se jogou antes), então somamos a ele.
+            // Mas para simplificar a matemática da animação easeOut, vamos zerar o conceito relativo e calcular o delta.
+            
+            // Como startAngle é acumulativo no canvas:
+            // Precisamos encontrar o próximo múltiplo que alinhe visualmente.
+            // Estratégia simples: Apenas definir spinAngleStart e spinTimeTotal baseados no visual,
+            // mas na verdade vamos controlar o 'startAngle' diretamente na animação.
+            
+            const currentDegree = (startAngle * 180 / Math.PI) % 360;
+            const distanceToGo = totalDegrees - currentDegree; 
+            // Garante que é sempre positivo o giro
+            const finalDistance = distanceToGo > 0 ? distanceToGo : (360 * fullSpins) + stopAngle;
 
-        // --- Inicialização da Roleta ---
-        function criarFatias() {
-            roletaEl.innerHTML = ''; // Limpa as fatias existentes, se houver
-            fatias.forEach((item, index) => {
-                const fatiaEl = document.createElement('div');
-                fatiaEl.classList.add('fatia');
+            spinTimeTotal = 5000; // 5 segundos de giro
+            spinTime = 0;
+            
+            // Vamos usar uma função de animação personalizada que interpola o valor
+            animateRotate(startAngle, startAngle + (finalDistance * Math.PI / 180), spinTimeTotal);
+        }
+
+        function animateRotate(fromAngle, toAngle, duration) {
+            const startTime = performance.now();
+
+            function update(currentTime) {
+                const elapsed = currentTime - startTime;
                 
-                // Rotação inicial para posicionar a fatia
-                const startAngle = index * anguloPorFatia;
-                fatiaEl.style.transform = `rotate(${startAngle}deg) skewY(-30deg)`; 
-                
-                // Conteúdo
-                const spanEl = document.createElement('div');
-                spanEl.classList.add('fatia-conteudo');
-                spanEl.textContent = item.label.toUpperCase();
-                
-                // Ajusta a cor do texto para melhor contraste
-                if (item.color === 'gold' || item.color === 'green' || item.color === 'orange') {
-                    fatiaEl.style.color = '#1a1a1a';
+                if (elapsed < duration) {
+                    // Easing function: EaseOutCubic (rápido no começo, lento no final)
+                    // t é progresso de 0 a 1
+                    const t = elapsed / duration;
+                    const tEase = 1 - Math.pow(1 - t, 3); 
+                    
+                    startAngle = fromAngle + (toAngle - fromAngle) * tEase;
+                    drawRouletteWheel();
+                    requestAnimationFrame(update);
                 } else {
-                    fatiaEl.style.color = '#fff';
+                    // Finalizar
+                    startAngle = toAngle;
+                    drawRouletteWheel();
+                    stopRotateWheel();
+                }
+            }
+            requestAnimationFrame(update);
+        }
+
+        function stopRotateWheel() {
+            spinBtn.disabled = false;
+            spinBtn.innerText = "GIRAR AGORA";
+            
+            // Mostrar modal
+            resultText.innerText = "Vou jogar no Bolão"; // Sabemos que sempre será esse
+            resultText.style.color = '#27ae60'; // Verde
+            resultModal.classList.add('active');
+            
+            // Tocar música da vitória
+            const audio = document.getElementById('winAudio');
+            audio.currentTime = 0; // Reinicia o áudio se já tiver tocado
+            audio.play().catch(e => console.log("Interação do usuário necessária para áudio: ", e));
+
+            // Efeito de Fogos/Confete
+            dispararConfete();
+        }
+
+        // Função para criar o efeito de fogos de artifício e confetes
+        function dispararConfete() {
+            var duration = 3 * 1000; // Duração de 3 segundos
+            var animationEnd = Date.now() + duration;
+            var defaults = { startVelocity: 30, spread: 360, ticks: 60, zIndex: 100 };
+
+            function randomInRange(min, max) {
+                return Math.random() * (max - min) + min;
+            }
+
+            var interval = setInterval(function() {
+                var timeLeft = animationEnd - Date.now();
+
+                if (timeLeft <= 0) {
+                    return clearInterval(interval);
                 }
 
-                fatiaEl.appendChild(spanEl);
-                roletaEl.appendChild(fatiaEl);
-            });
+                var particleCount = 50 * (timeLeft / duration);
+                
+                // Dispara confetes de dois lados aleatórios (como fogos)
+                confetti(Object.assign({}, defaults, { 
+                    particleCount, 
+                    origin: { x: randomInRange(0.1, 0.3), y: Math.random() - 0.2 },
+                    shapes: ['circle', 'square'],
+                    colors: ['#ff0000', '#00ff00', '#0000ff']
+                }));
+                
+                confetti(Object.assign({}, defaults, { 
+                    particleCount, 
+                    origin: { x: randomInRange(0.7, 0.9), y: Math.random() - 0.2 },
+                    shapes: ['star'], // Estrelas do outro lado
+                    colors: ['#FFD700', '#FF4500'] // Dourado e Laranja
+                }));
+            }, 250);
         }
 
-        // --- Lógica de Giro 100% Garantido ---
-        function girarRoleta() {
-            // Verifica se a roleta já está girando
-            if (girarBtn.disabled) return;
-            
-            girarBtn.disabled = true;
-            resultadoEl.textContent = 'A roleta está girando... Sorte lançada!';
-
-            // 1. Encontrar a fatia alvo ("Vou jogar no Bolão")
-            const fatiaAlvoIndex = fatias.findIndex(f => f.isWinner); // Deve ser 0
-            
-            // 2. Calcular o ângulo do centro da fatia alvo (Slice 0)
-            // A roleta está no topo (0 graus). A fatia 0 é centrada em 30 graus.
-            const centroFatiaAlvo = anguloPorFatia * (fatiaAlvoIndex + 0.5); // (0.5 * 60) = 30 graus
-            
-            // 3. Calcular o ângulo de parada:
-            // Para que o centro da fatia (30 graus) pare no ponteiro (0 graus), 
-            // a roleta deve ter girado 360 - 30 = 330 graus (ou -30 graus).
-            const anguloParada = 360 - centroFatiaAlvo; 
-            
-            // 4. Adicionar muitas voltas para o efeito visual dramático (Ex: 10 voltas)
-            const voltas = 10;
-            const totalRotacao = (voltas * 360) + anguloParada;
-            
-            // 5. Adicionar um pequeno offset randômico DENTRO da fatia para parecer menos robótico
-            // O offset deve ser menor que 30 graus para garantir a vitória
-            const offsetRandomico = Math.random() * (anguloPorFatia / 2) - (anguloPorFatia / 4); // entre -15 e 15 graus
-            const rotacaoFinal = totalRotacao + offsetRandomico;
-
-            // Aplica a rotação com a transição CSS
-            roletaEl.style.transform = `rotate(${rotacaoFinal}deg)`;
-
-            // 6. Finalização e Celebração (Após 5 segundos da transição)
-            setTimeout(() => {
-                const resultado = fatias[fatiaAlvoIndex].label;
-                resultadoEl.textContent = `🥳 RESULTADO: ${resultado.toUpperCase()}! 🥳`;
-                
-                triggerConfetti();
-                playCelebrationTune();
-                
-                girarBtn.disabled = false;
-                
-                // Reset da transição para evitar acúmulo de ângulos gigantes
-                const anguloLimpo = rotacaoFinal % 360;
-                roletaEl.style.transition = 'none'; 
-                roletaEl.style.transform = `rotate(${anguloLimpo}deg)`;
-                
-                // Reativa a transição
-                setTimeout(() => {
-                    roletaEl.style.transition = 'transform 5s cubic-bezier(0.2, 0.8, 0.5, 1)';
-                }, 50);
-
-            }, 5000 + 100); // 5s da transição + 100ms de segurança
+        function closeModal() {
+            resultModal.classList.remove('active');
+            // Opcional: Parar música ao fechar
+            // document.getElementById('winAudio').pause();
         }
 
-        // 7. Event Listener
-        girarBtn.addEventListener('click', girarRoleta);
+        // Inicializar
+        drawRouletteWheel();
 
-        // Chamada de inicialização
-        criarFatias();
-        setupMusic(); // Garante que o Tone.js está pronto
+        // Event Listeners
+        spinBtn.addEventListener('click', spin);
+
+        // Responsividade ao redimensionar
+        window.addEventListener('resize', drawRouletteWheel);
+
     </script>
 </body>
 </html>
